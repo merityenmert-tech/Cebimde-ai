@@ -1,0 +1,12 @@
+{
+  "appId": "tr.meritgen.cebimdeai",
+  "appName": "Cebimde AI",
+  "webDir": "www",
+  "backgroundColor": "#080b18",
+  "android": {
+    "allowMixedContent": true
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

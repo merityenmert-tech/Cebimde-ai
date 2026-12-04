@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1024" />
+  <meta name="description" content="Cebimde AI — telefonunda çalışan, tamamen çevrimdışı yapay zekâ asistanı. Kod yazar, kodu denetler, sesli yanıt verir. API anahtarı yok, veri cihazdan çıkmaz." />
+  <title>Cebimde AI — tamamen cihazında çalışan yapay zekâ</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cebimde AI" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3c-3.3 0-5.5 2.1-5.5 4.7 0 .5.1 1 .3 1.5A3.6 3.6 0 0 0 5 12.4c0 1.3.7 2.4 1.8 3-.1.4-.2.8-.2 1.2 0 2.2 1.8 4 4 4 .7 0 1.3-.2 1.9-.5.5.3 1.1.5 1.8.5 2.2 0 4-1.8 4-4 0-.4-.1-.8-.2-1.2 1.1-.6 1.8-1.7 1.8-3 0-1.4-.8-2.6-1.8-3.2.2-.5.3-1 .3-1.5C18.4 5.1 16.2 3 12.9 3Z"/>
+            <path d="M12 7v10M9 10.5h6M9 14h6"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>Cebimde AI</strong>
+          <small>cihazında • internetsiz</small>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button id="modelBtn" class="status-pill model-pill" type="button" title="Yerel modeli yönet" aria-haspopup="dialog" aria-controls="modelModal">
+          <span class="dot"></span><span id="statusText">Model kur</span>
+        </button>
+        <button id="sessionsBtn" class="icon-btn" title="Sohbetler" aria-label="Sohbetler">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.2L4 21l1.8-5.4A8 8 0 1 1 21 12z"/></svg>
+        </button>
+        <button id="settingsBtn" class="icon-btn" title="Ayarlar" aria-label="Ayarlar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.26.6.84 1 1.55 1H21a2 2 0 1 1 0 4h-.09c-.7 0-1.29.4-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="chat" class="chat" aria-live="polite">
+      <section id="welcome" class="welcome">
+        <div class="hero-badge">🔒 Verin cihazdan çıkmaz</div>
+        <h1>Cebindeki yapay zekâ.<br /><span>Uçak modunda bile.</span></h1>
+        <p class="hero-lead">Modeli bir kez indir; sonra internetsiz kod yaz, soru sor, kodunu denetle. API anahtarı yok, sunucu yok, abonelik yok.</p>
+
+        <div id="welcomeModel" class="welcome-model">
+          <span id="wmIcon" class="wm-icon" aria-hidden="true">🧠</span>
+          <div class="wm-copy">
+            <strong id="wmTitle">Yerel model kurulmadı</strong>
+            <small id="wmText">Şimdilik kütüphane modu hazır. Modeli indirince gerçek yapay zekâ cihazında çalışır.</small>
+          </div>
+          <button id="wmBtn" class="ghost-btn" type="button">Modeli kur</button>
+        </div>
+
+        <div class="suggestions" id="suggestions">
+          <button class="suggestion" data-fill="Python ile pygame kullanarak zıplayan top oyunu yaz. Açıklamalı ve çalışır olsun." data-mode="code">
+            <span class="sug-ico">🐍</span>
+            <strong>Python oyunu</strong>
+            <small>Pygame ile zıplayan top</small>
+          </button>
+          <button class="suggestion" data-fill="Unity C# ile WASD kontrolü, zıplama ve kamera takibi olan 3D karakter hareketi yaz. Kodları ayrı ayrı ver." data-mode="code">
+            <span class="sug-ico">🎮</span>
+            <strong>Unity karakter</strong>
+            <small>Hareket + kamera + zıplama</small>
+          </button>
+          <button class="suggestion" data-fill="Şu kodumu denetle: güvenlik, performans ve hatalar açısından incele, puanla ve düzeltilmiş halini ver." data-mode="review">
+            <span class="sug-ico">🔍</span>
+            <strong>Kod denetle</strong>
+            <small>Güvenlik + performans + puan</small>
+          </button>
+          <button class="suggestion" data-fill="Telefonda çalışan, modern ve mobil uyumlu bir yapılacaklar listesi web uygulaması yaz. Tek dosya HTML olsun." data-mode="code">
+            <span class="sug-ico">📱</span>
+            <strong>Mobil web app</strong>
+            <small>Tek dosya, telefonda çalışır</small>
+          </button>
+        </div>
+
+        <div class="welcome-foot">
+          <button id="setupHint" class="link-btn" type="button">🧠 Yerel model nasıl kurulur?</button>
+          <span class="privacy-note">Model dosyaları HuggingFace'ten bir kez indirilir; sohbetler cihazında kalır.</span>
+        </div>
+      </section>
+      <div id="messages" class="messages"></div>
+    </main>
+
+    <div class="composer-wrap">
+      <div id="installBanner" class="install-banner hidden">
+        <span id="installBannerText">Yerel model kurulmadı — kütüphane modunda yanıtlıyorum.</span>
+        <button id="installBannerBtn" class="link-btn" type="button">Modeli kur</button>
+      </div>
+      <div class="composer">
+        <div id="loadBanner" class="load-banner hidden" role="status">
+          <span id="loadText">Model hazırlanıyor…</span>
+          <span id="loadPct" class="load-pct"></span>
+          <div class="load-track"><div id="loadBar" class="load-bar"></div></div>
+        </div>
+        <div class="modes" role="tablist" aria-label="Çalışma modu">
+          <button class="mode active" data-mode="chat" role="tab" aria-selected="true">💬 Sohbet</button>
+          <button class="mode" data-mode="code" role="tab" aria-selected="false">⌨️ Kod yaz</button>
+          <button class="mode" data-mode="review" role="tab" aria-selected="false">🔍 Kod denetle</button>
+        </div>
+        <div class="input-row">
+          <button id="libraryBtn" class="icon-btn" title="Kütüphane" aria-label="Kütüphane">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h6"/></svg>
+          </button>
+          <textarea id="prompt" rows="1" placeholder="Bir şey yaz veya mikrofonla söyle… (Enter gönderir, Shift+Enter alt satır)" aria-label="Mesaj"></textarea>
+          <button id="micBtn" class="mic-btn" title="Mikrofonla konuş" aria-label="Mikrofonla konuş">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg>
+          </button>
+          <button id="sendBtn" class="send-btn" title="Gönder" aria-label="Gönder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>
+          </button>
+          <button id="stopBtn" class="send-btn stop hidden" title="Durdur" aria-label="Durdur">
+            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          </button>
+        </div>
+        <div class="composer-foot">
+          <label class="foot-item" title="Yanıt dili. Otomatik: yazdığın dili algılar.">
+            <span>Dil</span>
+            <select id="replyLang">
+              <option value="auto">Otomatik</option>
+              <option value="tr">Türkçe</option>
+              <option value="en">English</option>
+              <option value="de">Deutsch</option>
+              <option value="fr">Français</option>
+              <option value="es">Español</option>
+              <option value="it">Italiano</option>
+              <option value="pt">Português</option>
+              <option value="ru">Русский</option>
+              <option value="ar">العربية</option>
+              <option value="zh">中文</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+              <option value="hi">हिन्दी</option>
+            </select>
+          </label>
+          <label class="foot-item checkbox" title="Yanıtı sesli okur">
+            <input type="checkbox" id="speakToggle" checked />
+            <span>🔊 Sesli oku</span>
+          </label>
+          <span id="charHint" class="char-hint"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="scrim" class="scrim"></div>
+
+  <aside id="library" class="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-panel="libraryPanel">📚 Kütüphane</button>
+        <button class="tab" data-panel="sessionsPanel">💬 Sohbetler</button>
+      </div>
+      <button id="newChatBtn" class="icon-btn" title="Yeni sohbet" aria-label="Yeni sohbet">＋</button>
+      <button class="icon-btn drawer-close" data-close-drawer aria-label="Kapat">✕</button>
+    </div>
+    <div id="libraryPanel" class="drawer-panel">
+      <div class="drawer-search">
+        <input id="libSearch" type="search" placeholder="Ara: unity, python, api, oyun…" />
+      </div>
+      <div id="libCats" class="cats"></div>
+      <div id="libList" class="lib-list"></div>
+    </div>
+    <div id="sessionsPanel" class="drawer-panel hidden">
+      <div class="drawer-subhead">Geçmiş sohbetler</div>
+      <div id="sessionList" class="session-list"></div>
+    </div>
+  </aside>
+
+  <!-- Yerel model yöneticisi -->
+  <div id="modelModal" class="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modelTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modelTitle">🧠 Yerel model</h2>
+        <button class="icon-btn" data-close-model aria-label="Kapat">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="gpuStatus" class="status-card">Donanım kontrol ediliyor…</div>
+        <p class="fine strong-note">Yapay zekâ doğrudan telefonunda çalışır. Modeli bir kez indirdikten sonra internet gerekmez; hiçbir mesaj cihazdan çıkmaz.</p>
+
+        <div id="modelOptions" class="model-options" role="radiogroup" aria-label="Yerel model seçimi"></div>
+
+        <div id="dlProgressWrap" class="download-progress hidden">
+          <div class="download-head">
+            <span id="dlStatus">Hazırlanıyor…</span>
+            <span id="dlPct" class="download-pct">%0</span>
+          </div>
+          <div class="download-track"><div id="dlBar" class="download-bar"></div></div>
+          <small id="dlHint" class="fine">İndirme sırasında uygulamayı kapatma. Wi-Fi ve şarj önerilir.</small>
+        </div>
+
+        <div id="modelError" class="status-card err hidden" role="alert"></div>
+
+        <div class="row-actions model-actions">
+          <button id="downloadBtn" class="primary-btn" type="button">⬇️ İndir ve hazırla</button>
+          <button id="deleteModelBtn" class="danger-btn hidden" type="button">🗑️ Modeli sil</button>
+        </div>
+        <div id="storageInfo" class="fine"></div>
+        <p class="fine">Model dosyaları Apache/MIT gibi kendi lisanslarına tabidir. İlk indirme 200 MB – 1.8 GB arasındadır; sonrası tamamen çevrimdışıdır. Tarayıcı depolamayı temizlerse modeli yeniden indirmen gerekebilir.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ayarlar -->
+  <div id="settings" class="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="settingsTitle">Ayarlar</h2>
+        <button class="icon-btn" data-close-modal aria-label="Kapat">✕</button>
+      </div>
+      <div class="modal-body">
+        <section class="set-section">
+          <h3>🧠 Yerel model</h3>
+          <div id="settingsModelInfo" class="model-summary">Model bilgisi yükleniyor…</div>
+          <button id="manageModelBtn" class="ghost-btn" type="button">Modeli yönet / indir</button>
+        </section>
+
+        <section class="set-section">
+          <h3>🗣️ Ses ve dil</h3>
+          <label class="field">
+            <span>Varsayılan yanıt dili</span>
+            <select id="setLang">
+              <option value="auto">Otomatik (yazdığın dil)</option>
+              <option value="tr">Türkçe</option>
+              <option value="en">English</option>
+              <option value="de">Deutsch</option>
+              <option value="fr">Français</option>
+              <option value="es">Español</option>
+              <option value="ru">Русский</option>
+              <option value="ar">العربية</option>
+              <option value="zh">中文</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+              <option value="hi">हिन्दी</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Mikrofon dili</span>
+            <select id="sttLang">
+              <option value="tr-TR">Türkçe (tr-TR)</option>
+              <option value="en-US">English (en-US)</option>
+              <option value="en-GB">English (en-GB)</option>
+              <option value="de-DE">Deutsch (de-DE)</option>
+              <option value="fr-FR">Français (fr-FR)</option>
+              <option value="es-ES">Español (es-ES)</option>
+              <option value="it-IT">Italiano (it-IT)</option>
+              <option value="pt-BR">Português (pt-BR)</option>
+              <option value="ru-RU">Русский (ru-RU)</option>
+              <option value="ar-SA">العربية (ar-SA)</option>
+              <option value="zh-CN">中文 (zh-CN)</option>
+              <option value="ja-JP">日本語 (ja-JP)</option>
+              <option value="ko-KR">한국어 (ko-KR)</option>
+              <option value="hi-IN">हिन्दी (hi-IN)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Ses (konuşma)</span>
+            <select id="voiceSelect"><option value="">Otomatik seç</option></select>
+          </label>
+          <div class="field-grid">
+            <label class="field">
+              <span>Hız</span>
+              <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="1" />
+            </label>
+            <label class="field">
+              <span>Perde</span>
+              <input id="pitch" type="range" min="0.6" max="1.5" step="0.05" value="1" />
+            </label>
+          </div>
+          <label class="switch-row"><input type="checkbox" id="autoSpeak" checked /> <span>Her yanıtı otomatik sesli oku</span></label>
+          <label class="switch-row"><input type="checkbox" id="autoSend" /> <span>Mikrofonda susunca otomatik gönder</span></label>
+          <button id="voiceTest" class="ghost-btn" type="button">▶️ Sesi dene</button>
+        </section>
+
+        <section class="set-section">
+          <h3>🎛️ Kişiselleştirme</h3>
+          <label class="field">
+            <span>Ekstra sistem talimatı <small>(isteğe bağlı)</small></span>
+            <textarea id="systemExtra" rows="3" placeholder="Örn: Cevaplarında her zaman kısa örnekler ver, Unity 6 kullan."></textarea>
+          </label>
+          <label class="switch-row"><input type="checkbox" id="compactMode" /> <span>Kompakt görünüm</span></label>
+          <label class="field">
+            <span>Tema</span>
+            <select id="theme">
+              <option value="dark">Koyu</option>
+              <option value="light">Açık</option>
+            </select>
+          </label>
+          <p class="fine">Mikrofon ve bazı sesler tarayıcıya göre internet isteyebilir. Yazılı giriş ve yanıt tamamen cihazında çalışır.</p>
+          <div class="row-actions">
+            <button id="clearData" class="danger-btn" type="button">🗑️ Tüm sohbetleri ve ayarları sil</button>
+          </div>
+          <p class="fine">İndirilen model dosyaları bu düğmeyle silinmez; modeli yukarıdaki “Modeli yönet” bölümünden silebilirsin.</p>
+        </section>
+      </div>
+      <div class="modal-foot">
+        <span id="saveNote" class="save-note"></span>
+        <button id="saveSettings" class="primary-btn" type="button">Kaydet ve devam et</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="library.js"></script>
+  <script src="local-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

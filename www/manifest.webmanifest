@@ -1,0 +1,56 @@
+{
+  "id": "./",
+  "name": "Cebimde AI — çevrimdışı yapay zekâ",
+  "short_name": "Cebimde AI",
+  "description": "Telefonunda çalışan, tamamen çevrimdışı yapay zekâ asistanı. Kod yazar, kodu denetler, sesli yanıt verir. API anahtarı yok; verin cihazdan çıkmaz.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#080b18",
+  "theme_color": "#080b18",
+  "categories": ["productivity", "developer", "utilities"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Yeni sohbet",
+      "short_name": "Sohbet",
+      "url": "./?mode=chat",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Kod yaz",
+      "short_name": "Kod",
+      "url": "./?mode=code",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Kod denetle",
+      "short_name": "Denetle",
+      "url": "./?mode=review",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
