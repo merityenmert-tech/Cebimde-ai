@@ -1115,9 +1115,93 @@
      Ses (STT)
      ------------------------------------------------------------ */
   function initMic() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const micBtn = $("#micBtn");
     if (!micBtn) return;
+
+    const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    const NativeSR = isNative && window.Capacitor.Plugins && window.Capacitor.Plugins.SpeechRecognition;
+    if (NativeSR) {
+      initNativeMic(micBtn, NativeSR);
+      return;
+    }
+
+    initWebMic(micBtn);
+  }
+
+  /* Telefon uygulaması (Capacitor/Android) içindeyken: cihazın kendi konuşma
+     tanıma servisini kullan. Android WebView'in kendi webkitSpeechRecognition'ı
+     mikrofon izni verilse bile genelde çalışmaz; bu yüzden native eklentiye
+     geçiyoruz. İzin isteği de burada, ilk dokunuşta yapılır. */
+  function initNativeMic(micBtn, NativeSR) {
+    let listening = false;
+    let listenerHandle = null;
+    let baseText = "";
+
+    async function ensurePermission() {
+      try {
+        let res = await NativeSR.checkPermissions();
+        if (res && res.speechRecognition === "granted") return true;
+        res = await NativeSR.requestPermissions();
+        return !!(res && res.speechRecognition === "granted");
+      } catch {
+        return false;
+      }
+    }
+
+    async function start() {
+      const ok = await ensurePermission();
+      if (!ok) {
+        toast("Mikrofon izni verilmedi. Telefon Ayarlar > Uygulamalar > Cebimde AI > İzinler bölümünden mikrofon iznini aç.", true);
+        return;
+      }
+      baseText = promptEl.value.trim();
+      try {
+        listenerHandle = await NativeSR.addListener("partialResults", function (data) {
+          const text = (data && data.matches && data.matches[0]) || "";
+          promptEl.value = (baseText ? baseText + " " : "") + text;
+          autoGrow();
+          updateCharHint();
+        });
+        await NativeSR.start({
+          language: settings.sttLang || "tr-TR",
+          partialResults: true,
+          maxResults: 1,
+          popup: false,
+        });
+        listening = true;
+        micBtn.classList.add("recording");
+        micBtn.setAttribute("aria-pressed", "true");
+        toast("Dinliyorum… konuşmayı bitirince dokun.");
+      } catch {
+        listening = false;
+        toast("Mikrofon başlatılamadı.", true);
+      }
+    }
+
+    async function stop() {
+      try { await NativeSR.stop(); } catch { /* yoksay */ }
+      if (listenerHandle && listenerHandle.remove) { try { listenerHandle.remove(); } catch { /* yoksay */ } }
+      listenerHandle = null;
+      listening = false;
+      micBtn.classList.remove("recording");
+      micBtn.setAttribute("aria-pressed", "false");
+      const finalText = promptEl.value.trim();
+      if (settings.autoSend && finalText && !busy) {
+        setTimeout(function () { if (!busy) sendMessage(); }, 280);
+      } else if (finalText) {
+        toast("Yazıya döküldü ✓");
+      }
+    }
+
+    micBtn.addEventListener("click", function () {
+      if (listening) stop();
+      else start();
+    });
+  }
+
+  /* Tarayıcıda (ve APK dışı PWA kullanımında) Web Speech API ile mikrofon. */
+  function initWebMic(micBtn) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
     if (!SR) {
       micBtn.addEventListener("click", function () {
@@ -1961,7 +2045,7 @@
       b.setAttribute("aria-selected", on ? "true" : "false");
     });
     const ph = {
-      chat: "Bir şey yaz veya mikrofonla söyle… (Enter gönderir, Shift+Enter alt satır)",
+      chat: "Bir şey yaz veya mikrofona dokunup söyle…",
       code: "Ne kodlayalım? Örn: Unity'de envanter sistemi, Python'da CSV analizi…",
       review: "Kodunu buraya yapıştır; güvenlik, hata ve performans açısından denetleyeyim…",
     };

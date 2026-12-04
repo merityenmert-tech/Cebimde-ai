@@ -40,6 +40,9 @@ jobs:
       - name: Sync web assets into Android project
         run: npx cap sync android
 
+      - name: Ensure microphone permission is declared
+        run: node scripts/add-android-permissions.js android/app/src/main/AndroidManifest.xml
+
       - name: Grant execute permission to gradlew
         run: chmod +x android/gradlew
 
