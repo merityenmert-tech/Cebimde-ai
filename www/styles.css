@@ -210,11 +210,26 @@ a { color: var(--accent-2); }
 .wm-copy strong { font-size: 0.88rem; }
 .wm-copy small { color: var(--muted); font-size: 0.75rem; line-height: 1.4; }
 
+.ideas-toggle {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin-top: 4px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.78rem; font-weight: 650;
+  transition: border-color .15s, background .15s;
+}
+.ideas-toggle:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--card-2); }
+.ideas-toggle .ideas-ico { font-size: 0.95rem; }
+.ideas-toggle[aria-expanded="true"] { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent-2); }
+
 .suggestions {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 12px;
-  margin-top: 6px;
+  margin-top: 12px;
 }
 .suggestion {
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px;

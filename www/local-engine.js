@@ -84,9 +84,14 @@
     if (e && e.code) return e;
     var msg = String((e && e.message) || e || "Bilinmeyen hata");
     var err = new Error(msg);
-    if (/webgpu|gpu adapter|requestadapter|navigator\.gpu|adapter/i.test(msg)) {
+    if (/external instance|mapasync|gpubuffer|device (was |is )?lost|lost the device|destroyed device|invalid external/i.test(msg)) {
+      /* WebGPU cihazı arka plana alınca / ekran kilitlenince vb. kayboldu.
+         Motor artık kullanılamaz durumda; bir sonraki istekte sıfırdan
+         kurulması gerekir. generate() bu kodu görünce motoru atar. */
+      err.code = "CIHAZ_KAYBI";
+    } else if (/webgpu|gpu adapter|requestadapter|navigator\.gpu|adapter/i.test(msg)) {
       err.code = "WEBGPU_YOK";
-    } else if (/out of memory|oom|device lost|allocation|memory/i.test(msg)) {
+    } else if (/out of memory|oom|allocation|memory/i.test(msg)) {
       err.code = "BELLEK";
     } else if (/failed to fetch|networkerror|load failed|fetch|cors/i.test(msg)) {
       err.code = "INDIRME";
@@ -322,7 +327,15 @@
       return full;
     } catch (err) {
       if (aborted || (opts.signal && opts.signal.aborted)) throw abortError();
-      throw normalizeError(err);
+      var normalized = normalizeError(err);
+      if (normalized.code === "CIHAZ_KAYBI") {
+        /* Motor zombi durumda kaldı (GPU bağlamı koptu); bir sonraki
+           ensure() çağrısının sıfırdan kurması için şimdi at. Böylece
+           app.js'teki tek seferlik otomatik yeniden deneme gerçek,
+           taze bir motorla çalışır. */
+        try { await disposeEngine(); } catch { /* yoksay */ }
+      }
+      throw normalized;
     } finally {
       if (opts.signal) opts.signal.removeEventListener("abort", onAbort);
     }

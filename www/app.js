@@ -459,6 +459,9 @@
     if ((err && err.message) === "EMPTY") {
       return "Model boş yanıt döndürdü. Aynı soruyu yeniden gönder; sürerse daha küçük bir model seç.";
     }
+    if (code === "CIHAZ_KAYBI") {
+      return "Telefonun GPU bağlantısı kesildi (uygulama arka plana alındığında bazı cihazlarda olur). Model yeniden başlatılıp tekrar denendi.";
+    }
     if (code === "WEBGPU_YOK") {
       return "WebGPU başlatılamadı. Chrome/Edge 121+ veya Safari 18+ kullan; donanım hızlandırma açık olsun. Kütüphane modu çalışmaya devam ediyor.";
     }
@@ -1631,6 +1634,32 @@
     ].join("\n");
   }
 
+  /* Mesaj gerçekten bir kod/yazılım isteği mi, yoksa genel kültür/bilgi
+     sorusu mu? (Kütüphane modu yalnızca birincisini anlamlı şekilde
+     yanıtlayabilir — ikincisinde dürüstçe "bilmiyorum" demek gerekir.) */
+  function looksLikeCodeRequest(text) {
+    const verbs = "(yaz|yazar mısın|yazabilir misin|oluştur|üret|geliştir|kodla|düzenle|ekle|kur|yap|yapar mısın|yapabilir misin|write|create|build|generate|code|develop)";
+    const nouns = "(oyun|program|script|kod|uygulama|site\\b|web sitesi|fonksiyon|sınıf|class\\b|api\\b|bot\\b|algoritma|araç\\b|game|app|script|function|website|code)";
+    const re1 = new RegExp(verbs + "[^\\n]{0,40}" + nouns, "i");
+    const re2 = new RegExp(nouns + "[^\\n]{0,40}" + verbs, "i");
+    return re1.test(text) || re2.test(text);
+  }
+
+  function honestNoAnswer(tr) {
+    return [
+      "## 🤷 " + (tr ? "Bunu kütüphane modunda yanıtlayamam" : "I can't answer this in library mode"),
+      tr
+        ? "Bu genel kültür/bilgi sorusuna benziyor. Kütüphane modu internete bağlanmaz; yalnızca 53 hazır kod şablonu ve kural tabanlı kod denetiminden oluşur — gerçek bir dil modeli değildir. Uydurma bir cevap vermektense dürüstçe söylüyorum: bunu bilemem."
+        : "This looks like a general-knowledge question. Library mode has no internet access — it's just 53 ready code templates plus rule-based code review, not a real language model. Rather than guess, I'll say plainly: I can't know this.",
+      tr
+        ? "> 💡 Gerçek yanıtlar için üstteki **Model kur** düğmesinden yerel modeli bir kez indir; sonrası tamamen çevrimdışı çalışır."
+        : "> 💡 For real answers, tap **Install model** above to download the on-device model once; everything after that runs fully offline.",
+      tr
+        ? "Kodlamayla ilgili bir isteğin varsa (ör. “Python ile oyun yaz”, “bu kodu denetle”) kütüphane modu onu hemen karşılayabilir."
+        : "If you have a coding request instead (e.g. “write a game in Python”, “review this code”), library mode can help with that right away.",
+    ].join("\n\n");
+  }
+
   function genericOffline(prompt, tech, tr) {
     const e = libEntry("py-basics");
     const out = [];
@@ -1699,6 +1728,7 @@
     const isExplain = /nedir|nasıl|ne demek|ne işe|açıkla|anlat|explain|what is|how (do|to)|difference|farkı|örnek ver/i.test(prompt);
     const tech = detectTech(prompt);
     const entries = searchLibrary(prompt, isExplain ? 1 : 2);
+    const isCodeIntent = answerMode === "code" || answerMode === "review" || !!tech || looksLikeCodeRequest(prompt);
 
     if (isGreeting && !entries.length) {
       parts.push(offlineCapabilities(tr));
@@ -1712,8 +1742,13 @@
       parts.push(tr
         ? "### 💡 Sıradaki adımlar\n- Kodu kendi projene göre uyarla (isimler, yollar, değerler).\n- Kenar durumları test et: boş girdi, 0, çok büyük değer.\n- İstersen “bunu geliştir” veya “hatasını bul” yaz."
         : "### 💡 Next steps\n- Adapt the code to your project (names, paths, values).\n- Test edge cases: empty input, 0, very large values.\n- Say “improve this” or “find the bug” when ready.");
-    } else {
+    } else if (isCodeIntent) {
       parts.push(genericOffline(prompt, tech, tr));
+    } else {
+      /* Kod yazma/denetleme isteği değil; bu, kütüphanenin yanıtlayamayacağı
+         genel bir soru (ör. "Türkiye'nin başkenti"). Uydurma bir "başlangıç
+         planı" göstermek yerine dürüstçe bilmediğimizi söyle. */
+      parts.push(honestNoAnswer(tr));
     }
 
     if (LANG_NOTES[lang]) parts.push("> " + LANG_NOTES[lang]);
@@ -1896,25 +1931,44 @@
 
       const messages = buildLocalMessages(userText, lang);
       let full = "";
+      let text = "";
+      let attemptsLeft = 2; /* ilk deneme + cihaz kaybında 1 otomatik yeniden deneme */
 
-      const text = await LOCAL.generate(settings.modelId, messages, {
-        signal: ctrl.signal,
-        maxTokens: mode === "chat" ? 700 : 1000,
-        contextBudget: mode === "chat" ? 3000 : 2900,
-        temperature: mode === "review" ? 0.35 : 0.55,
-        onProgress: function (p) {
-          if (!assistant.content) {
-            showLoadBanner(true);
-            setDownloadUI(clamp(Number(p.progress) || 0, 0, 1));
-          }
-        },
-        onDelta: function (d) {
-          if (!full) showLoadBanner(false);
-          full += d;
-          assistant.content = full;
+      for (;;) {
+        attemptsLeft--;
+        full = "";
+        try {
+          text = await LOCAL.generate(settings.modelId, messages, {
+            signal: ctrl.signal,
+            maxTokens: mode === "chat" ? 700 : 1000,
+            contextBudget: mode === "chat" ? 3000 : 2900,
+            temperature: mode === "review" ? 0.35 : 0.55,
+            onProgress: function (p) {
+              if (!assistant.content) {
+                showLoadBanner(true);
+                setDownloadUI(clamp(Number(p.progress) || 0, 0, 1));
+              }
+            },
+            onDelta: function (d) {
+              if (!full) showLoadBanner(false);
+              full += d;
+              assistant.content = full;
+              scheduleLive(assistant);
+            },
+          });
+          break;
+        } catch (genErr) {
+          const isDeviceLoss = genErr && genErr.code === "CIHAZ_KAYBI";
+          const canRetry = isDeviceLoss && attemptsLeft > 0 && !(ctrl.signal && ctrl.signal.aborted) && !stopRequested;
+          if (!canRetry) throw genErr;
+          /* Motor local-engine.js tarafında zaten atıldı; burada kullanıcıya
+             kısa bilgi verip temiz bir motorla tek sefer daha deneriz. */
+          assistant.content = "";
           scheduleLive(assistant);
-        },
-      });
+          toast(lang === "tr" ? "Model yeniden başlatılıyor, tekrar deneniyor…" : "Restarting the model, retrying…");
+          await sleep(300);
+        }
+      }
 
       if (!full && text) full = text;
       if (!full || !full.trim()) throw new Error("EMPTY");
@@ -1965,9 +2019,22 @@
     }
   }
 
+  /* Kullanıcı elle bir sekme seçmese de, ne istediğini mesajdan anlayıp
+     doğru çalışma biçimine kendiliğinden geç: "oyun yaz / program yaz /
+     şunu yap" gibi istekler KOD YAZMA, "denetle / incele" gibi istekler
+     KOD DENETLEME modunu açar. Hiçbiri eşleşmezse mevcut sekme korunur. */
+  function autoDetectMode(text) {
+    if (/denetle|incele|review|audit|güvenlik açığı|security|puanla|kod puanı|hata var mı|bug\b/i.test(text)) return "review";
+    if (looksLikeCodeRequest(text) || detectTech(text)) return "code";
+    return null;
+  }
+
   async function sendMessage(rawText) {
     const text = String(rawText == null ? promptEl.value : rawText).trim();
     if (!text || busy) return;
+
+    const autoMode = autoDetectMode(text);
+    if (autoMode && autoMode !== mode) setMode(autoMode, true);
 
     speechStop();
     const sess = ensureSession();
@@ -2273,6 +2340,19 @@
     $$(".mode").forEach(function (b) {
       b.addEventListener("click", function () { setMode(b.dataset.mode); });
     });
+
+    const ideasToggle = $("#ideasToggle");
+    const ideasBox = $("#suggestions");
+    if (ideasToggle && ideasBox) {
+      ideasToggle.addEventListener("click", function () {
+        const show = ideasBox.classList.contains("hidden");
+        ideasBox.classList.toggle("hidden", !show);
+        ideasToggle.setAttribute("aria-expanded", show ? "true" : "false");
+        ideasToggle.innerHTML = show
+          ? '<span class="ideas-ico">✖</span> Fikirleri gizle'
+          : '<span class="ideas-ico">💡</span> Örnek fikirlere göz at';
+      });
+    }
 
     const sug = $("#suggestions");
     if (sug) sug.addEventListener("click", function (e) {
